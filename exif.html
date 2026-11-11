@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#050505">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EXIF lite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&family=Bebas+Neue&family=Cinzel:wght@600&family=Great+Vibes&family=JetBrains+Mono:wght@500&family=Marcellus&family=Montserrat:wght@400;900&family=Playfair+Display:wght@600&display=swap">
+<style>
+:root{--bg:#050505;--ink:#f6f2f1;--muted:#a99d9d;--line:rgba(255,72,84,.2);--red:#ff2433;--hi:#ff6b75;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:16px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+background:radial-gradient(900px 520px at 85% -10%,rgba(255,30,45,.22),transparent 60%),radial-gradient(700px 480px at -10% 105%,rgba(200,0,20,.15),transparent 60%),var(--bg);background-attachment:fixed}
+main{max-width:640px;margin:0 auto;padding:30px 18px 64px}
+h1{font-size:1.8rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em;text-shadow:0 0 28px rgba(255,36,51,.6)}
+p.sub,.hint{margin:0 0 24px;color:var(--muted)}
+.hint{margin:0 0 12px;font-size:.9rem}
+.step{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:16px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 44px rgba(0,0,0,.65);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.step h2{font-size:1.02rem;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.step h2::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red),0 0 3px #fff inset}
+.drop{display:block;position:relative;border:1.5px dashed rgba(255,72,84,.38);border-radius:18px;padding:15px 12px;text-align:center;color:var(--muted);cursor:pointer;margin-bottom:8px;background:rgba(255,255,255,.02);transition:border-color .2s,box-shadow .2s,color .2s}
+.drop:hover,.drop:focus-within,.drop.over{border-color:var(--red);color:var(--ink);box-shadow:0 0 26px rgba(255,36,51,.28),inset 0 0 30px rgba(255,36,51,.07)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop small{display:block;font-size:.8rem}
+.ok{color:var(--hi);font-weight:600}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+label.opt{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.95rem}
+.ctrl{display:grid;gap:8px;margin:0 0 14px}.ctrl .opt{justify-content:space-between}.ctrl input[type=range]{flex:1;max-width:60%}.ctrl b{min-width:2.5em;text-align:right;color:var(--ink)}
+input[type=checkbox]{accent-color:var(--red);width:18px;height:18px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;min-width:120px;background:transparent;outline:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,rgba(255,36,51,.95),rgba(255,36,51,.22))}
+input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:linear-gradient(90deg,rgba(255,36,51,.95),rgba(255,36,51,.22))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--hi) 35%,#d6061a 100%);box-shadow:0 0 12px rgba(255,36,51,.85)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--hi) 35%,#d6061a 100%);box-shadow:0 0 12px rgba(255,36,51,.85)}
+select,input[type=text]{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+select option{background:#0b0b0b;color:#fff}
+select:focus-visible,input[type=text]:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.preview{margin-top:12px;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 14px 50px rgba(0,0,0,.7),0 0 40px rgba(255,36,51,.14);background:repeating-conic-gradient(#ffffff0d 0 25%,transparent 0 50%) 0 0/16px 16px}
+.preview canvas{display:block;width:100%;height:auto}
+button{position:relative;overflow:hidden;font:inherit;font-weight:700;letter-spacing:.01em;color:#fff;border:0;border-radius:999px;padding:15px 22px;width:100%;cursor:pointer;
+background:radial-gradient(120% 90% at 50% -20%,rgba(255,255,255,.35),transparent 55%),linear-gradient(180deg,#ff4b56 0%,#e1061a 48%,#8d000e 100%);
+box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -12px 20px rgba(80,0,8,.55),inset 0 0 0 1px rgba(255,120,128,.35),0 10px 30px rgba(255,20,40,.45),0 2px 0 rgba(0,0,0,.6);
+text-shadow:0 1px 2px rgba(90,0,8,.7);transition:transform .15s,box-shadow .25s,filter .25s}
+button span{position:relative;z-index:1}
+button::before{content:"";position:absolute;left:8%;right:8%;top:3px;height:44%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.05));pointer-events:none}
+button::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);transition:left .6s;pointer-events:none}
+button:hover:not(:disabled){filter:brightness(1.12) saturate(1.1);box-shadow:inset 0 1px 1px rgba(255,255,255,.8),inset 0 -12px 20px rgba(80,0,8,.55),inset 0 0 0 1px rgba(255,140,148,.5),0 12px 40px rgba(255,20,40,.65),0 2px 0 rgba(0,0,0,.6)}
+button:hover:not(:disabled)::after{left:120%}
+button:active:not(:disabled){transform:translateY(1px) scale(.992)}
+button:disabled{filter:grayscale(.6) brightness(.55);box-shadow:inset 0 1px 1px rgba(255,255,255,.25),0 0 0 1px rgba(255,255,255,.06);cursor:not-allowed}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.bar{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#b8000f,#ff3a48);box-shadow:0 0 14px rgba(255,36,51,.8);transition:width .15s}
+#msg{margin-top:10px;color:var(--muted);min-height:1.5em}
+
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{position:relative;display:block}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:block;padding:14px 10px;border-radius:18px;border:1px solid var(--line);text-align:center;background:rgba(255,255,255,.03);cursor:pointer;color:var(--muted);font-weight:600;transition:all .2s}
+.chip input:checked+span{border-color:var(--red);color:#fff;background:rgba(255,36,51,.14);box-shadow:0 0 20px rgba(255,36,51,.4),inset 0 0 18px rgba(255,36,51,.1)}
+.chip input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.fld{display:grid;gap:6px;color:var(--muted);font-size:.95rem}
+.fld input{width:100%}
+.preview{position:sticky;top:8px;z-index:5;background:#000;margin:0 0 16px}
+.preview canvas{max-height:44vh;object-fit:contain}
+</style>
+</head>
+<body>
+<main>
+  <h1>EXIF lite</h1>
+  <p class="sub">Pon los datos de la cámara como marca de agua para tus redes. Todo se procesa en tu dispositivo.</p>
+
+  <section class="step">
+    <h2>1. Tus fotos</h2>
+    <label class="drop" id="dropPhotos"><input type="file" id="photosIn" accept="image/jpeg,image/png,image/webp" multiple><span id="photosTxt">Toca para elegir las fotos (o arrástralas aquí)</span></label>
+  </section>
+  <div class="preview" id="prevBox" hidden><canvas id="prev"></canvas></div>
+
+  <section class="step">
+    <h2>2. Estilo</h2>
+    <div class="chips">
+      <label class="chip"><input type="radio" name="st" value="1" checked><span>Iconos</span></label>
+      <label class="chip"><input type="radio" name="st" value="2"><span>Cápsulas</span></label>
+      <label class="chip"><input type="radio" name="st" value="3"><span>Cinemático</span></label>
+      <label class="chip"><input type="radio" name="st" value="4"><span>Lista</span></label>
+    </div>
+  </section>
+
+  <section class="step">
+    <h2>3. Ajustes</h2>
+    <div class="ctrl">
+      <label class="fld" id="g1"><span id="l1"></span><input type="text" id="t1" maxlength="60"></label>
+      <label class="fld" id="g2"><span id="l2"></span><input type="text" id="t2" maxlength="80"></label>
+      <label class="opt" id="gf">Tipografía <select id="fnt"></select></label>
+      <label class="opt">Tamaño % <input type="range" id="s" min="30" max="300" value="100"> <b>100</b></label>
+      <label class="opt">Horizontal <input type="range" id="x" min="0" max="100" value="3"> <b>3</b></label>
+      <label class="opt">Vertical <input type="range" id="y" min="0" max="100" value="96"> <b>96</b></label>
+      <label class="opt">Color <select id="c"><option value="w">Blanco</option><option value="k">Negro</option></select></label>
+    </div>
+    <div class="hint" id="metaNote" style="margin:0"></div>
+  </section>
+
+  <section class="step">
+    <h2>4. Exportar</h2>
+    <label class="opt">Calidad JPG: <input type="range" id="q" min="70" max="100" value="95"> <b id="qv">95</b></label>
+    <div class="ctrl" style="margin-top:12px">
+      <label class="opt">Guardar como <select id="saveMode"><option value="folder">Carpeta que elijo</option><option value="files">Archivos sueltos (Descargas)</option><option value="zip">ZIP</option></select></label>
+      <label class="opt" id="dirRow">Subcarpeta nueva <input type="text" id="dirName" value="fotos_exif" style="flex:1;max-width:60%;min-width:0"></label>
+    </div>
+    <div class="hint" id="saveNote" style="margin:0"></div>
+    <div class="row"><button id="go" disabled><span>Procesar y guardar</span></button></div>
+    <div class="bar" id="bar"><i id="fill"></i></div>
+    <div id="msg"></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let photos = [], prevImg = null, prevMeta, cur = 1;
+
+/* ---------- Tipografías: [nombre, peso, familia, escala, respaldo] ---------- */
+const FONTS = {
+  mont:['Montserrat Black','900','Montserrat',1,'sans-serif'], bebas:['Bebas Neue','400','Bebas Neue',1.15,'sans-serif'],
+  cinzel:['Cinzel','600','Cinzel',.95,'serif'], play:['Playfair Display','600','Playfair Display',1,'serif'],
+  vibes:['Great Vibes (cursiva)','400','Great Vibes',1.5,'cursive'], allura:['Allura (cursiva)','400','Allura',1.5,'cursive']
+};
+$('fnt').innerHTML = Object.entries(FONTS).map(([k, f]) => '<option value="' + k + '">' + f[0] + '</option>').join('');
+const FSPEC = ['900 40px Montserrat','400 40px Montserrat','500 40px "JetBrains Mono"','400 40px Marcellus','400 40px "Bebas Neue"','600 40px Cinzel','600 40px "Playfair Display"','400 40px "Great Vibes"','400 40px Allura'];
+let fontsP = null;
+const fontsReady = () => fontsP || (fontsP = Promise.all(FSPEC.map(f => document.fonts.load(f).catch(() => 0))));
+document.fonts.addEventListener('loadingdone', () => drawPreview());
+
+/* ---------- Lectura de datos EXIF ---------- */
+async function load(file){
+  try { return await createImageBitmap(file, {imageOrientation:'from-image'}); }
+  catch(e){ return await createImageBitmap(file); }
+}
+async function readExif(file){
+  try{
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if(v.getUint16(0) !== 0xFFD8) return null;
+    for(let o = 2; o + 4 < v.byteLength && v.getUint8(o) === 0xFF;){
+      const m = v.getUint8(o + 1), len = v.getUint16(o + 2);
+      if(m === 0xE1 && v.getUint32(o + 4) === 0x45786966) return parseTiff(v, o + 10);
+      if(m === 0xDA) break;
+      o += 2 + len;
+    }
+  }catch(e){}
+  return null;
+}
+function parseTiff(v, t){
+  const le = v.getUint16(t) === 0x4949, u16 = o => v.getUint16(o, le), u32 = o => v.getUint32(o, le);
+  const sz = {1:1, 2:1, 3:2, 4:4, 5:8, 7:1, 9:4, 10:8}, out = {};
+  const rat = o => { const d = u32(o + 4); return d ? u32(o) / d : 0; };
+  const str = (o, n) => { let s = ''; for(let i = 0; i < n; i++){ const c = v.getUint8(o + i); if(!c) break; s += String.fromCharCode(c); } return s.trim(); };
+  const ifd = (off, fn) => {
+    const n = u16(t + off);
+    for(let i = 0; i < n; i++){
+      const e = t + off + 2 + i * 12, ty = u16(e + 2), c = u32(e + 4);
+      fn(u16(e), ty, c, (sz[ty] || 1) * c > 4 ? t + u32(e + 8) : e + 8);
+    }
+  };
+  let ex = 0;
+  ifd(u32(t + 4), (g, ty, c, vo) => { if(g === 0x8769) ex = u32(vo); if(g === 0x010F) out.make = str(vo, c); if(g === 0x0110) out.model = str(vo, c); });
+  if(ex) ifd(ex, (g, ty, c, vo) => {
+    if(g === 0x8827 && !out.iso) out.iso = ty === 3 ? u16(vo) : u32(vo);
+    if(g === 0x8833 && ty === 4) out.iso = u32(vo);
+    if(g === 0x829A) out.t = rat(vo);
+    if(g === 0x829D) out.f = rat(vo);
+    if(g === 0x920A) out.mm = rat(vo);
+    if(g === 0xA434) out.lens = str(vo, c);
+    if(g === 0xA432 && c === 4) out.spec = [0, 1, 2, 3].map(i => rat(vo + i * 8));
+  });
+  return out;
+}
+const r1 = n => Math.round(n * 10) / 10;
+const shut = t => t >= 1 ? '' + r1(t) : '1/' + Math.round(1 / t);
+const fmtMM = n => (Math.abs(n - Math.round(n)) < .05 ? Math.round(n) : n.toFixed(1)) + 'mm';
+function camName(m){
+  let n = (m.model || '').trim(); const mk = (m.make || '').trim().split(/\s+/)[0];
+  if(!n) return '';
+  if(mk && !n.toUpperCase().startsWith(mk.toUpperCase())) n = mk + ' ' + n;
+  return n.replace(/^[A-Z]{3,}\b/, w => w[0] + w.slice(1).toLowerCase());
+}
+function lensText(m){
+  if(m.lens) return m.lens;
+  const s = m.spec; if(!s || !s[0]) return '';
+  return (s[0] === s[1] ? s[0].toFixed(1) : s[0].toFixed(1) + '-' + s[1].toFixed(1)) + ' mm f/' + s[2].toFixed(1);
+}
+
+/* ---------- Iconos ---------- */
+function iconBase(ctx, k, x, y, s){
+  const cx = x + s/2, cy = y + s/2, r = s * .46, P = (rr, a) => [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
+  ctx.beginPath();
+  if(k === 'iso'){
+    const bw = s * .98, bh = s * .7; (ctx.roundRect || ctx.rect).call(ctx, x + (s - bw)/2, cy - bh/2, bw, bh, s * .12); ctx.stroke();
+    ctx.font = '700 ' + (s * .33) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ISO', cx, cy + s * .02);
+  } else if(k === 'ap'){
+    ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); ctx.beginPath();
+    for(let i = 0; i < 6; i++){
+      const a = i * Math.PI / 3, p = P(r * .3, a), q = P(r * .98, a + .95), n = P(r * .3, a + Math.PI / 3);
+      ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.moveTo(p[0], p[1]); ctx.lineTo(n[0], n[1]);
+    }
+    ctx.stroke();
+  } else {
+    const c2 = cy + s * .07, r2 = s * .39;
+    ctx.arc(cx, c2, r2, 0, 7); ctx.stroke(); ctx.beginPath();
+    ctx.moveTo(cx, c2 - r2); ctx.lineTo(cx, y + s * .05); ctx.moveTo(cx - s * .11, y + s * .05); ctx.lineTo(cx + s * .11, y + s * .05);
+    ctx.moveTo(cx, c2); ctx.lineTo(cx + r2 * .45, c2 - r2 * .55); ctx.stroke();
+  }
+}
+
+function icon(ctx, k, x, y, s){
+  const cx = x + s/2, cy = y + s/2, fg = ctx.fillStyle;
+  if(k === 'mm'){
+    ctx.beginPath(); ctx.moveTo(x + s*.08, cy); ctx.lineTo(x + s*.92, cy - s*.4); ctx.lineTo(x + s*.92, cy + s*.4); ctx.closePath(); ctx.fill();
+  } else if(k === 'prs'){
+    ctx.beginPath(); for(let i = 0; i < 6; i++){ const a = -Math.PI/2 + i*Math.PI/3; ctx.lineTo(cx + Math.cos(a)*s*.47, cy + Math.sin(a)*s*.47); }
+    ctx.closePath(); ctx.fillStyle = '#e8203f'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(); ctx.beginPath();
+    for(let i = 0; i < 3; i++){ const a = -Math.PI/2 + i*2*Math.PI/3; ctx.lineTo(cx + Math.cos(a)*s*.26, cy + Math.sin(a)*s*.26); }
+    ctx.closePath(); ctx.stroke(); ctx.fillStyle = fg;
+  } else if(k === 'cam'){
+    rr(ctx, x + s*.06, y + s*.26, s*.88, s*.62, s*.1); ctx.fill(); ctx.fillRect(x + s*.3, y + s*.14, s*.4, s*.16);
+    ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.shadowColor = 'transparent'; ctx.beginPath(); ctx.arc(cx, y + s*.57, s*.2, 0, 7); ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, y + s*.57, s*.09, 0, 7); ctx.fill();
+  } else iconBase(ctx, k, x, y, s);
+}
+function rr(ctx, x, y, w, h, r){ ctx.beginPath(); (ctx.roundRect || ctx.rect).call(ctx, x, y, w, h, r); }
+const pos = (w, h, bw, bh, c) => [(w - bw) * c.x / 100, (h - bh) * c.y / 100];
+
+/* ---------- Estilos ---------- */
+function s1(ctx, w, h, m, c){
+  const rows = [];
+  if(m.iso) rows.push(['iso', 'ISO ' + m.iso]); if(m.f) rows.push(['ap', 'f/' + r1(m.f)]); if(m.t) rows.push(['sh', shut(m.t) + ' s']);
+  if(!rows.length) return;
+  const rh = w * c.s / 100 * .04, gap = rh * .35, font = '600 ' + rh * .62 + 'px system-ui,-apple-system,"Segoe UI",sans-serif';
+  ctx.font = font;
+  const bw = Math.max(...rows.map(r => rh + gap + ctx.measureText(r[1]).width)), bh = rows.length * rh + (rows.length - 1) * gap, [x0, y0] = pos(w, h, bw, bh, c);
+  ctx.lineWidth = rh * .07;
+  rows.forEach((r, i) => { const y = y0 + i * (rh + gap); icon(ctx, r[0], x0, y, rh); ctx.font = font; ctx.textAlign = 'left'; ctx.fillText(r[1], x0 + rh + gap, y + rh / 2 + rh * .03); });
+}
+function s2(ctx, w, h, m, c, dark){
+  const it = [];
+  if(m.mm) it.push(fmtMM(m.mm)); if(m.f) it.push('f/' + r1(m.f)); if(m.t) it.push(shut(m.t) + 's'); if(m.iso) it.push('ISO ' + m.iso);
+  const line = c.t1.trim() || lensText(m);
+  if(!it.length && !line) return;
+  const ph = w * c.s / 100 * .055, pad = ph * .62, gap = ph * .28, lh = line ? ph * .95 : 0;
+  ctx.shadowColor = 'transparent';
+  ctx.font = '500 ' + ph * .42 + 'px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+  const ws = it.map(t => ctx.measureText(t).width + pad * 2), rowW = ws.reduce((a, b) => a + b, 0) + gap * Math.max(0, it.length - 1);
+  ctx.font = '400 ' + ph * .42 + 'px Montserrat,system-ui,sans-serif';
+  const bw = Math.max(rowW, line ? ctx.measureText(line).width : 0), [x0, y0] = pos(w, h, bw, lh + (it.length ? ph : 0), c);
+  if(line){ ctx.fillStyle = dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.62)'; ctx.textAlign = 'left'; ctx.fillText(line, x0, y0 + ph * .3); }
+  let x = x0;
+  it.forEach((t, i) => {
+    rr(ctx, x, y0 + lh, ws[i], ph, ph / 2);
+    ctx.fillStyle = dark ? 'rgba(255,255,255,.74)' : 'rgba(18,18,18,.58)'; ctx.fill();
+    ctx.lineWidth = Math.max(1, ph * .03); ctx.strokeStyle = dark ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.24)'; ctx.stroke();
+    ctx.fillStyle = dark ? '#111' : '#fff'; ctx.textAlign = 'center';
+    ctx.font = '500 ' + ph * .42 + 'px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+    ctx.fillText(t, x + ws[i] / 2, y0 + lh + ph / 2 + ph * .03); x += ws[i] + gap;
+  });
+}
+function s3(ctx, w, h, m, c){
+  const parts = [];
+  if(m.t) parts.push(shut(m.t) + ' sec'); if(m.f) parts.push('f/' + r1(m.f)); if(m.iso) parts.push('ISO ' + m.iso);
+  const title = c.t1.trim(), line = parts.join('  •  ');
+  if(!line && !title) return;
+  const F = FONTS[c.font], ts = w * c.s / 100 * .05 * F[3], ds = w * c.s / 100 * .024, gap = title && line ? ts * .3 : 0;
+  const tf = F[1] + ' ' + ts + 'px "' + F[2] + '",' + F[4], df = '400 ' + ds + 'px Montserrat,system-ui,sans-serif';
+  ctx.font = tf; const tw = title ? ctx.measureText(title).width : 0;
+  ctx.font = df; const dw = line ? ctx.measureText(line).width : 0, bw = Math.max(tw, dw);
+  const [x0, y0] = pos(w, h, bw, (title ? ts : 0) + gap + (line ? ds : 0), c); ctx.textAlign = 'center';
+  if(title){ ctx.font = tf; ctx.fillText(title, x0 + bw / 2, y0 + ts / 2); }
+  if(line){ ctx.font = df; ctx.fillText(line, x0 + bw / 2, y0 + (title ? ts : 0) + gap + ds / 2); }
+}
+function s4(ctx, w, h, m, c){
+  const rows = [];
+  if(m.t) rows.push(['sh', shut(m.t)]); if(m.f) rows.push(['ap', 'f/' + r1(m.f)]); if(m.iso) rows.push(['iso', '' + m.iso]); if(m.mm) rows.push(['mm', fmtMM(m.mm)]);
+  if(c.t1.trim()) rows.push(['prs', 'Preset: ' + c.t1.trim()]);
+  const cam = c.t2.trim() || [camName(m), m.lens].filter(Boolean).join(' + ');
+  if(cam) rows.push(['cam', cam]);
+  if(!rows.length) return;
+  const rh = w * c.s / 100 * .038, gap = rh * .38, tx = rh * 1.3, font = '400 ' + rh * .58 + 'px Marcellus,Georgia,serif';
+  ctx.font = font;
+  const bw = Math.max(...rows.map(r => tx + ctx.measureText(r[1]).width)), [x0, y0] = pos(w, h, bw, rows.length * rh + (rows.length - 1) * gap, c);
+  ctx.lineWidth = rh * .06; ctx.textAlign = 'left';
+  rows.forEach((r, i) => { const y = y0 + i * (rh + gap); icon(ctx, r[0], x0, y, rh); ctx.font = font; ctx.textAlign = 'left'; ctx.fillText(r[1], x0 + tx, y + rh / 2 + rh * .03); });
+}
+const cfg = () => ({s:+$('s').value, x:+$('x').value, y:+$('y').value, c:$('c').value, t1:$('t1').value, t2:$('t2').value, font:$('fnt').value});
+function drawMeta(ctx, w, h, m){
+  const c = cfg(), dark = c.c === 'k';
+  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.fillStyle = ctx.strokeStyle = dark ? '#111' : '#fff';
+  if(!dark){ ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = w * c.s / 100 * .008; }
+  [0, s1, s2, s3, s4][cur](ctx, w, h, m || {}, c, dark);
+  ctx.restore();
+}
+
+/* ---------- Estilos: textos y valores propios de cada uno ---------- */
+const V = {1:{s:100,x:3,y:96,c:'w',t1:'',t2:'',font:'mont'}, 2:{s:100,x:3,y:96,c:'w',t1:'',t2:'',font:'mont'},
+           3:{s:100,x:50,y:4,c:'w',t1:'EXIF',t2:'',font:'mont'}, 4:{s:100,x:3,y:96,c:'w',t1:'',t2:'',font:'mont'}};
+const UI = {1:{}, 2:{g1:'Línea sobre las cápsulas (opcional; si la foto trae el lente, sale sola)'},
+            3:{g1:'Título (escribe lo que quieras)', gf:1},
+            4:{g1:'Preset o texto extra (opcional)', g2:'Cámara y lente (opcional; si lo dejas vacío se lee de la foto)'}};
+function applyStyle(){
+  const o = V[cur], u = UI[cur];
+  ['s','x','y','c','t1','t2'].forEach(k => $(k).value = o[k]); $('fnt').value = o.font;
+  ['s','x','y'].forEach(k => $(k).nextElementSibling.textContent = $(k).value);
+  $('g1').hidden = !u.g1; $('l1').textContent = u.g1 || ''; $('g2').hidden = !u.g2; $('l2').textContent = u.g2 || ''; $('gf').hidden = !u.gf;
+}
+document.querySelectorAll('input[name=st]').forEach(r => r.addEventListener('change', () => { V[cur] = cfg(); cur = +r.value; applyStyle(); drawPreview(); }));
+['s','x','y'].forEach(k => $(k).addEventListener('input', e => { e.target.nextElementSibling.textContent = e.target.value; drawPreview(); }));
+['t1','t2'].forEach(k => $(k).addEventListener('input', drawPreview));
+['c','fnt'].forEach(k => $(k).addEventListener('change', drawPreview));
+applyStyle();
+
+/* ---------- Vista previa ---------- */
+let busy = false, again = false, queued = false;
+function drawPreview(){ if(queued) return; queued = true; requestAnimationFrame(() => { queued = false; renderPreview(); }); }
+async function renderPreview(){
+  if(!photos.length) return;
+  if(busy){ again = true; return; }
+  busy = true;
+  try{
+    if(!prevImg) prevImg = await load(photos[0]);
+    if(prevMeta === undefined) prevMeta = await readExif(photos[0]);
+    const sc = Math.min(1, 900 / prevImg.width), w = Math.round(prevImg.width * sc), h = Math.round(prevImg.height * sc), cv = $('prev');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d'); ctx.drawImage(prevImg, 0, 0, w, h); drawMeta(ctx, w, h, prevMeta);
+    $('metaNote').textContent = prevMeta && (prevMeta.iso || prevMeta.f || prevMeta.t) ? '' : 'La primera foto no trae datos de cámara (EXIF). Las fotos sin datos salen solo con tus textos, si escribiste alguno.';
+    $('prevBox').hidden = false;
+  } finally { busy = false; if(again){ again = false; renderPreview(); } }
+}
+
+/* ---------- Fotos ---------- */
+function setPhotos(list){
+  photos = [...list].filter(f => /^image\/(jpeg|png|webp)$/.test(f.type)); prevImg = null; prevMeta = undefined;
+  $('photosTxt').innerHTML = photos.length
+    ? '<span class="ok">' + photos.length + ' foto' + (photos.length > 1 ? 's' : '') + ' lista' + (photos.length > 1 ? 's' : '') + '</span>'
+    : 'No se encontraron fotos válidas. Prueba con JPG o PNG.';
+  $('go').disabled = !photos.length; drawPreview();
+}
+$('photosIn').addEventListener('change', e => setPhotos(e.target.files));
+['dragover','dragenter'].forEach(ev => $('dropPhotos').addEventListener(ev, e => { e.preventDefault(); $('dropPhotos').classList.add('over'); }));
+['dragleave','drop'].forEach(ev => $('dropPhotos').addEventListener(ev, e => { e.preventDefault(); $('dropPhotos').classList.remove('over'); }));
+$('dropPhotos').addEventListener('drop', e => setPhotos(e.dataTransfer.files));
+$('q').addEventListener('input', () => $('qv').textContent = $('q').value);
+
+/* ---------- Exportar ---------- */
+function saveBlob(b, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+}
+if(!('showDirectoryPicker' in window)){
+  $('saveMode').querySelector('[value=folder]').disabled = true; $('saveMode').value = 'files';
+  $('saveNote').textContent = 'Este navegador no deja elegir carpeta (solo Chrome o Edge en computador). Las fotos se guardan sueltas en Descargas.';
+}
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+let uris = [];
+if(NATIVE){
+  $('saveMode').innerHTML = '<option value="share">Compartir o guardar (menú de Android)</option>';
+  $('saveNote').textContent = 'En el menú que se abre puedes elegir Guardar en la galería, Archivos o publicar directo en tus redes.';
+}
+const syncDir = () => { $('dirRow').hidden = $('saveMode').value !== 'folder'; };
+$('saveMode').addEventListener('change', syncDir); syncDir();
+$('go').addEventListener('click', async () => {
+  const btn = $('go'); btn.disabled = true;
+  const mode = $('saveMode').value, q = $('q').value / 100; let zip = null, dir = null, dirLabel = '', noMeta = 0;
+  $('bar').style.display = 'block'; uris = []; $('fill').style.width = '0';
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), used = new Set();
+  try {
+    if(mode === 'folder'){
+      const root = await showDirectoryPicker({mode:'readwrite'}), nm = $('dirName').value.trim().replace(/[\\/:*?"<>|]/g, '_');
+      dir = nm ? await root.getDirectoryHandle(nm, {create:true}) : root; dirLabel = nm || root.name;
+    } else if(mode === 'zip') zip = new JSZip();
+    await fontsReady();
+    for(let i = 0; i < photos.length; i++){
+      const f = photos[i];
+      $('msg').textContent = 'Procesando ' + (i + 1) + ' de ' + photos.length + '…';
+      await new Promise(r => setTimeout(r, 0));
+      const img = await load(f), meta = (await readExif(f)) || {};
+      cv.width = img.width; cv.height = img.height; ctx.drawImage(img, 0, 0); img.close && img.close();
+      if(!(meta.iso || meta.f || meta.t)) noMeta++;
+      drawMeta(ctx, cv.width, cv.height, meta);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+      let base = f.name.replace(/\.[^.]+$/, '') + '_exif', name = base + '.jpg', n = 2;
+      while(used.has(name)) name = base + '_' + (n++) + '.jpg';
+      used.add(name);
+      if(mode === 'folder'){ const w = await (await dir.getFileHandle(name, {create:true})).createWritable(); await w.write(blob); await w.close(); }
+      else if(mode === 'share'){
+        const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+        uris.push((await Capacitor.Plugins.Filesystem.writeFile({path:'export/' + name, data:b64, directory:'CACHE', recursive:true})).uri);
+      }
+      else if(mode === 'files'){ saveBlob(blob, name); await new Promise(r => setTimeout(r, 350)); }
+      else zip.file(name, blob, {compression:'STORE'});
+      $('fill').style.width = ((i + 1) / photos.length * 100) + '%';
+    }
+    cv.width = cv.height = 1;
+    if(mode === 'share'){
+      $('msg').textContent = 'Abriendo el menú para guardar o compartir…';
+      try{ await Capacitor.Plugins.Share.share({title:'Fotos', dialogTitle:'Guardar o compartir', files:uris}); }
+      catch(e){ if(!/cancel/i.test(e.message || '')) throw e; }
+    }
+    let done = mode === 'folder' ? 'Listo. Las fotos quedaron en la carpeta ' + dirLabel + '.' : 'Listo. Se descargaron las fotos.';
+    if(zip){ $('msg').textContent = 'Armando el ZIP…'; saveBlob(await zip.generateAsync({type:'blob'}), 'fotos_exif.zip'); done = 'Listo. Se descargó fotos_exif.zip'; }
+    $('msg').textContent = done + (noMeta ? '. ' + noMeta + ' foto(s) no traían datos de cámara.' : '');
+  } catch(err){
+    $('msg').textContent = err.name === 'AbortError' ? 'Cancelaste la selección de carpeta.' : err.name === 'SecurityError' ? 'Esta ventana no deja elegir carpeta. Abre el enlace directo en Chrome del computador, o usa archivos sueltos o ZIP.' : 'Algo falló: ' + err.message + '. Prueba con menos fotos a la vez.';
+  }
+  btn.disabled = !photos.length;
+});
+</script>
+</body>
+</html>
